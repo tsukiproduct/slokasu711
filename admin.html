@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SLOKASU 711 - ADMIN</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #050505;
+  color: #ccc;
+  font-family: 'Orbitron', monospace;
+  min-height: 100vh;
+  padding: 16px;
+}
+.admin-wrap {
+  max-width: 600px;
+  margin: 0 auto;
+}
+h1 {
+  font-size: 18px; color: #FFD700;
+  letter-spacing: 4px;
+  text-align: center;
+  padding: 16px 0 8px;
+  text-shadow: 0 0 12px rgba(255,215,0,0.4);
+}
+.admin-sub {
+  font-size: 9px; color: #444;
+  text-align: center; letter-spacing: 2px;
+  margin-bottom: 20px;
+}
+.card {
+  background: #111;
+  border: 1px solid #222;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.card-title {
+  font-size: 10px; color: #FFD700;
+  letter-spacing: 2px; margin-bottom: 12px;
+  border-bottom: 1px solid #222;
+  padding-bottom: 8px;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.stat-item {
+  background: #0d0d0d;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.stat-label { font-size: 8px; color: #555; letter-spacing: 1px; }
+.stat-val   { font-size: 16px; font-weight: 700; color: #FFD700; margin-top: 2px; }
+.btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.btn-admin {
+  height: 44px;
+  border-radius: 8px;
+  border: 1px solid #333;
+  background: #1a1a1a;
+  color: #aaa;
+  font-family: 'Orbitron', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-admin:hover { background: #222; border-color: #555; color: #fff; }
+.btn-admin.danger { border-color: #550000; color: #ff4444; }
+.btn-admin.danger:hover { background: #2a0000; border-color: #ff4444; }
+.btn-admin.success { border-color: #005500; color: #44ff44; }
+.btn-admin.success:hover { background: #002200; border-color: #44ff44; }
+.btn-admin.warn { border-color: #554400; color: #FFD700; }
+.btn-admin.warn:hover { background: #1a1100; border-color: #FFD700; }
+.setting-sel {
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.btn-set {
+  flex: 1; min-width: 70px; height: 44px;
+  border-radius: 8px;
+  border: 1px solid #333; background: #1a1a1a;
+  color: #888; font-family: 'Orbitron', monospace;
+  font-size: 9px; cursor: pointer; transition: all 0.15s;
+}
+.btn-set.active { border-color: #FFD700; background: #2D0052; color: #FFD700; }
+.input-row {
+  display: flex; gap: 8px; align-items: center; margin-top: 8px;
+}
+.input-row input {
+  flex: 1; height: 40px; border-radius: 8px;
+  border: 1px solid #333; background: #0d0d0d;
+  color: #FFD700; font-family: 'Orbitron', monospace;
+  font-size: 14px; text-align: center; padding: 0 8px;
+  outline: none;
+}
+.input-row input:focus { border-color: #FFD700; }
+.log-area {
+  background: #0d0d0d; border-radius: 8px;
+  padding: 10px; max-height: 200px;
+  overflow-y: auto; font-size: 9px;
+  color: #666; line-height: 1.8;
+  letter-spacing: 1px;
+}
+.log-area .log-entry { border-bottom: 1px solid #1a1a1a; padding: 2px 0; }
+.log-entry.big   { color: #FFD700; }
+.log-entry.reg   { color: #aaa; }
+.log-entry.win   { color: #44ff88; }
+.back-btn {
+  display: block; width: 100%; height: 44px;
+  border-radius: 8px; border: 1px solid #333;
+  background: #1a1a1a; color: #888;
+  font-family: 'Orbitron', monospace;
+  font-size: 10px; text-decoration: none;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 8px; cursor: pointer; transition: all 0.15s;
+}
+.back-btn:hover { border-color: #FFD700; color: #FFD700; }
+#toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: #FFD700; color: #000;
+  padding: 8px 20px; border-radius: 20px;
+  font-size: 10px; font-weight: 700; letter-spacing: 2px;
+  opacity: 0; transition: opacity 0.3s;
+  pointer-events: none; z-index: 100;
+}
+</style>
+</head>
+<body>
+<div class="admin-wrap">
+  <h1>⚙ ADMIN PANEL</h1>
+  <div class="admin-sub">SLOKASU 711 DEBUG CONSOLE</div>
+
+  <!-- 現在の統計 -->
+  <div class="card">
+    <div class="card-title">📊 CURRENT STATS</div>
+    <div class="stat-grid">
+      <div class="stat-item"><div class="stat-label">MEDAL</div><div class="stat-val" id="s-medal">--</div></div>
+      <div class="stat-item"><div class="stat-label">SETTING</div><div class="stat-val" id="s-setting">--</div></div>
+      <div class="stat-item"><div class="stat-label">TOTAL GAMES</div><div class="stat-val" id="s-games">--</div></div>
+      <div class="stat-item"><div class="stat-label">BIG COUNT</div><div class="stat-val" id="s-big">--</div></div>
+      <div class="stat-item"><div class="stat-label">REG COUNT</div><div class="stat-val" id="s-reg">--</div></div>
+      <div class="stat-item"><div class="stat-label">BEST WIN</div><div class="stat-val" id="s-best">--</div></div>
+      <div class="stat-item"><div class="stat-label">FORCE BIG</div><div class="stat-val" id="s-force">--</div></div>
+      <div class="stat-item"><div class="stat-label">AD TODAY</div><div class="stat-val" id="s-ad">--</div></div>
+    </div>
+  </div>
+
+  <!-- 設定変更 -->
+  <div class="card">
+    <div class="card-title">🎰 SETTING CHANGE</div>
+    <div class="setting-sel" id="setting-sel">
+      <button class="btn-set" data-s="1">SET1<br>97.2%</button>
+      <button class="btn-set" data-s="2">SET2<br>100.1%</button>
+      <button class="btn-set" data-s="3">SET3<br>104.3%</button>
+      <button class="btn-set" data-s="4">SET4<br>108.6%</button>
+      <button class="btn-set" data-s="5">SET5<br>114.2%</button>
+      <button class="btn-set" data-s="6">SET6<br>121.8%</button>
+    </div>
+    <div style="font-size:9px;color:#444;margin-top:8px;letter-spacing:1px" id="setting-detail">
+      確率詳細: --
+    </div>
+  </div>
+
+  <!-- 強制操作 -->
+  <div class="card">
+    <div class="card-title">⚡ FORCE OPERATIONS</div>
+    <div class="btn-grid">
+      <button class="btn-admin success" onclick="forceBig()">🎰 BIG強制発動</button>
+      <button class="btn-admin warn"    onclick="forceReg()">🎲 REG強制発動</button>
+      <button class="btn-admin warn"    onclick="forceWoo()">💡 WOO点灯</button>
+      <button class="btn-admin"         onclick="forceClear()">🔄 フラグリセット</button>
+    </div>
+  </div>
+
+  <!-- メダル設定 -->
+  <div class="card">
+    <div class="card-title">💰 MEDAL CONTROL</div>
+    <div class="input-row">
+      <input type="number" id="medal-input" value="1000" min="0" max="99999">
+      <button class="btn-admin warn" style="width:120px;flex:none" onclick="setMedal()">SET MEDAL</button>
+    </div>
+    <div class="btn-grid" style="margin-top:8px">
+      <button class="btn-admin" onclick="addMedal(300)">+300枚</button>
+      <button class="btn-admin" onclick="addMedal(1000)">+1000枚</button>
+      <button class="btn-admin" onclick="addMedal(-100)">-100枚</button>
+      <button class="btn-admin danger" onclick="setMedalZero()">0枚（GAMEOVER）</button>
+    </div>
+  </div>
+
+  <!-- ゲーム履歴 -->
+  <div class="card">
+    <div class="card-title">📋 BONUS HISTORY</div>
+    <div class="log-area" id="log-area">履歴なし</div>
+  </div>
+
+  <!-- 確率シミュレーター -->
+  <div class="card">
+    <div class="card-title">🔬 PROBABILITY SIMULATOR</div>
+    <div style="font-size:9px;color:#666;margin-bottom:8px;letter-spacing:1px">
+      現在の設定でN回ゲームを抽選してシミュレート
+    </div>
+    <div class="input-row">
+      <input type="number" id="sim-count" value="1000" min="100" max="100000">
+      <button class="btn-admin" style="width:100px;flex:none" onclick="runSimulation()">RUN</button>
+    </div>
+    <div style="margin-top:8px;font-size:9px;color:#888;letter-spacing:1px;line-height:2" id="sim-result">
+      シミュレーション結果: --
+    </div>
+  </div>
+
+  <!-- 全データリセット -->
+  <div class="card">
+    <div class="card-title">🗑 DATA MANAGEMENT</div>
+    <div class="btn-grid">
+      <button class="btn-admin danger" onclick="clearAll()">⚠ 全データリセット</button>
+      <button class="btn-admin" onclick="exportData()">📤 データエクスポート</button>
+    </div>
+  </div>
+
+  <a class="back-btn" href="index.html">← GAME に戻る</a>
+</div>
+
+<div id="toast">DONE</div>
+
+<script>
+'use strict';
+const LS = {
+  medal:'slokasu_medal', setting:'slokasu_setting', best:'slokasu_best',
+  total_game:'slokasu_total_game', big_count:'slokasu_big_count',
+  reg_count:'slokasu_reg_count', force_big:'slokasu_force_big',
+  ad_today:'slokasu_ad_today', ad_date:'slokasu_ad_date', mute:'slokasu_mute'
+};
+
+const PROB_TABLE = [
+  null,
+  {big:1/300,   reg:1/450},
+  {big:1/280,   reg:1/420},
+  {big:1/260,   reg:1/390},
+  {big:1/240,   reg:1/360},
+  {big:1/220,   reg:1/330},
+  {big:1/240.9, reg:1/240.9},
+];
+
+// ボーナス履歴（ページ内のみ保持）
+const bonusLog = [];
+
+function ls(key)  { return localStorage.getItem(key); }
+function lss(k,v) { localStorage.setItem(k,v); }
+
+function loadStats() {
+  document.getElementById('s-medal').textContent   = ls(LS.medal)      || '50';
+  document.getElementById('s-setting').textContent = ls(LS.setting)    || '1';
+  document.getElementById('s-games').textContent   = ls(LS.total_game) || '0';
+  document.getElementById('s-big').textContent     = ls(LS.big_count)  || '0';
+  document.getElementById('s-reg').textContent     = ls(LS.reg_count)  || '0';
+  document.getElementById('s-best').textContent    = ls(LS.best)       || '0';
+  document.getElementById('s-force').textContent   = ls(LS.force_big)  || 'false';
+  document.getElementById('s-ad').textContent      = (ls(LS.ad_today)  || '0') + '/10';
+
+  // 設定ボタン強調
+  const cur = parseInt(ls(LS.setting)) || 1;
+  document.querySelectorAll('.btn-set').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.s) === cur);
+  });
+  updateSettingDetail(cur);
+}
+
+function updateSettingDetail(s) {
+  const p = PROB_TABLE[s];
+  if (!p) return;
+  const total = Math.round(1/(p.big + p.reg));
+  document.getElementById('setting-detail').textContent =
+    `BIG: 1/${Math.round(1/p.big)}  REG: 1/${Math.round(1/p.reg)}  合算: 1/${total}`;
+}
+
+// 設定変更
+document.getElementById('setting-sel').addEventListener('click', e => {
+  const btn = e.target.closest('.btn-set');
+  if (!btn) return;
+  const s = parseInt(btn.dataset.s);
+  lss(LS.setting, s);
+  toast(`設定${s}に変更`);
+  loadStats();
+});
+
+// 強制操作
+function forceBig() {
+  lss(LS.force_big, 'true');
+  bonusLog.unshift({ type:'BIG', game: parseInt(ls(LS.total_game))||0, time: now() });
+  toast('BIG強制フラグセット');
+  loadStats();
+  renderLog();
+}
+
+function forceReg() {
+  // REGは直接localStorage経由では難しいため、BIGフラグを使ってゲーム内で処理
+  // admin専用フラグとして別キーに保存
+  lss('slokasu_force_reg', 'true');
+  bonusLog.unshift({ type:'REG', game: parseInt(ls(LS.total_game))||0, time: now() });
+  toast('REG強制フラグセット（要実装）');
+  loadStats();
+  renderLog();
+}
+
+function forceWoo() {
+  lss('slokasu_force_woo', 'true');
+  toast('WOO点灯フラグセット');
+}
+
+function forceClear() {
+  localStorage.removeItem(LS.force_big);
+  localStorage.removeItem('slokasu_force_reg');
+  localStorage.removeItem('slokasu_force_woo');
+  toast('フラグリセット完了');
+  loadStats();
+}
+
+// メダル操作
+function setMedal() {
+  const v = parseInt(document.getElementById('medal-input').value);
+  if (isNaN(v) || v < 0) return;
+  lss(LS.medal, v);
+  toast(`メダルを${v}枚に設定`);
+  loadStats();
+}
+
+function addMedal(n) {
+  const cur = parseInt(ls(LS.medal)) || 0;
+  const next = Math.max(0, cur + n);
+  lss(LS.medal, next);
+  toast(`${n > 0 ? '+' : ''}${n}枚 → ${next}枚`);
+  loadStats();
+}
+
+function setMedalZero() {
+  if (!confirm('メダルを0枚にしますか？')) return;
+  lss(LS.medal, 0);
+  toast('メダル0枚（GAME OVER）');
+  loadStats();
+}
+
+// 履歴描画
+function renderLog() {
+  const el = document.getElementById('log-area');
+  if (bonusLog.length === 0) {
+    el.innerHTML = '<div class="log-entry">履歴なし（このセッションのみ記録）</div>';
+    return;
+  }
+  el.innerHTML = bonusLog.slice(0,20).map(e =>
+    `<div class="log-entry ${e.type.toLowerCase()}">[${e.time}] ${e.type} - G${e.game}</div>`
+  ).join('');
+}
+
+// シミュレーター
+function runSimulation() {
+  const n    = parseInt(document.getElementById('sim-count').value) || 1000;
+  const s    = parseInt(ls(LS.setting)) || 1;
+  const p    = PROB_TABLE[s];
+  let bigC = 0, regC = 0, totalMedal = 0;
+
+  for (let i = 0; i < n; i++) {
+    const r = Math.random();
+    if (r < p.big)          { bigC++; totalMedal += 711 * 0.5; } // 平均獲得を仮定
+    else if (r < p.big + p.reg) { regC++; totalMedal += 104 * 0.7; }
+    totalMedal -= 3; // BET3
+  }
+
+  const bigRate  = n > 0 ? (n / (bigC || 1)).toFixed(1) : '--';
+  const regRate  = n > 0 ? (n / (regC || 1)).toFixed(1) : '--';
+  const rtp      = n > 0 ? ((totalMedal / (n * 3)) * 100 + 100).toFixed(1) : '--';
+
+  document.getElementById('sim-result').innerHTML =
+    `ゲーム数: ${n}G<br>
+     BIG: ${bigC}回 (実際: 1/${bigRate})<br>
+     REG: ${regC}回 (実際: 1/${regRate})<br>
+     推定RTP: ${rtp}% (理論: ${PROB_TABLE[s] ? ([97.2,100.1,104.3,108.6,114.2,121.8][s-1]) : '--'}%)`;
+}
+
+// 全データリセット
+function clearAll() {
+  if (!confirm('全てのセーブデータを削除しますか？\nこの操作は取り消せません。')) return;
+  Object.values(LS).forEach(k => localStorage.removeItem(k));
+  bonusLog.length = 0;
+  toast('全データリセット完了');
+  loadStats();
+  renderLog();
+}
+
+// エクスポート
+function exportData() {
+  const data = {};
+  Object.entries(LS).forEach(([k, v]) => {
+    data[k] = localStorage.getItem(v);
+  });
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = `slokasu_save_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('エクスポート完了');
+}
+
+// トースト通知
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  setTimeout(() => { el.style.opacity = '0'; }, 1800);
+}
+
+function now() {
+  return new Date().toLocaleTimeString('ja-JP', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+// 初期化
+loadStats();
+renderLog();
+// 1秒毎に統計更新
+setInterval(loadStats, 1000);
+</script>
+</body>
+</html>
